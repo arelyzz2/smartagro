@@ -1,0 +1,165 @@
+<header class="top">
+  <div>
+    <h1>¡Bienvenido!</h1>
+    <p>Así está tu cultivo hoy.</p>
+  </div>
+  <div class="top-right">
+    <span class="pill" [class.off]="error()"><i class="dot"></i>{{ error() ? 'Sin conexión con el backend' : 'Sistema en línea' }}</span>
+    <span class="pill">📅 {{ ahora() | date:'dd/MM/yyyy - HH:mm' }}</span>
+    <span class="bell">🔔 @if ((resumen()?.alertasNoLeidas ?? 0) > 0) { <b>{{ resumen()?.alertasNoLeidas }}</b> }</span>
+  </div>
+</header>
+
+<section class="kpis">
+  <div class="kpi"><span class="ico">🍃</span><div><small>Superficie Total</small><strong>{{ resumen()?.superficieTotal ?? 0 | number:'1.0-1' }} ha</strong></div></div>
+  <div class="kpi"><span class="ico">💧</span><div><small>Humedad Promedio</small><strong>{{ resumen()?.humedadPromedio ?? 0 | number:'1.0-0' }}%</strong></div></div>
+  <div class="kpi warn"><span class="ico">⚠️</span><div><small>Zonas Críticas</small><strong>{{ resumen()?.zonasCriticas ?? 0 }}</strong></div></div>
+  <div class="kpi agua"><span class="ico">🌊</span><div><small>Agua Utilizada Hoy</small><strong>{{ resumen()?.aguaUtilizadaLitros ?? 0 | number:'1.0-0' }} L</strong></div></div>
+</section>
+
+<section class="fila-2">
+  <div class="card mapa-card">
+    <div class="card-head">
+      <h3>📍 Mapa de tu Cultivo</h3>
+      <div class="toggle">
+        <button [class.on]="vista() === 'RGB'" (click)="vista.set('RGB')">RGB</button>
+        <button [class.on]="vista() === 'TERMICA'" (click)="vista.set('TERMICA')">Humedad</button>
+      </div>
+    </div>
+    <div class="mapa">
+      @for (p of parcelas(); track p.id) {
+        <div class="zona" [class]="'zona ' + p.estado.toLowerCase()"
+             [style.background]="fondoParcela(p.codigo, p.humedadActual)">
+          <b>{{ p.codigo }}</b>
+          <span>{{ p.humedadActual | number:'1.0-0' }}%</span>
+          <small>{{ etiqueta(p) }}</small>
+          @if (p.enRiego) { <em>💧</em> }
+        </div>
+      }
+    </div>
+    @if (vista() === 'TERMICA') {
+      <small class="mapa-note">Colores estimados con la humedad de las parcelas; no es una captura de cámara térmica. Para subir una imagen térmica, usa Imágenes del dron.</small>
+    }
+  </div>
+
+  <div class="card riego-card">
+    <h3>💧 Estado del Riego</h3>
+    <p class="lbl">Modo de funcionamiento</p>
+    <div class="modo">
+      <button [class.on]="riego()?.modo === 'AUTOMATICO'" (click)="cambiarModo('AUTOMATICO')">▶ Automático</button>
+      <button [class.on]="riego()?.modo === 'MANUAL'" (click)="cambiarModo('MANUAL')">✋ Manual</button>
+    </div>
+    <div class="zonas-riego">
+      <span>Zonas en riego</span>
+      @for (z of riego()?.zonasEnRiego ?? []; track z) { <i class="chip">{{ z }}</i> }
+      @if (!(riego()?.zonasEnRiego?.length)) { <small>Ninguna</small> }
+    </div>
+    <div class="proceso" [class.idle]="!riego()?.activo">
+      @if (riego()?.activo) {
+        <strong>✔ Riego en proceso...</strong>
+        <small>Tiempo estimado: {{ riego()?.minutosRestantes }} min</small>
+        <div class="barra"><div [style.width.%]="riego()?.progreso ?? 0"></div></div>
+      } @else {
+        <strong>Sin riego en proceso</strong>
+        <small>Todas las zonas en espera</small>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="card iot-card">
+  <h3>📡 Subir Lecturas de Sensores IoT (ESP32)</h3>
+  <p class="iot-description">Ingresa manualmente las lecturas actuales de los sensores físicos.</p>
+  <div class="iot-sensors">
+    <label class="iot-input">
+      <span>Sensor 1 — Parcela A1 (GPIO 34)</span>
+      <div class="iot-input-row">
+        <input type="number" min="0" max="100" step="1" inputmode="decimal"
+               [value]="lecturaIoTA1() ?? ''" (input)="actualizarLecturaIoT(1, $event)" placeholder="0-100">
+        <span>%</span>
+      </div>
+      <small class="bomba-status" [class.activa]="estadoBombaA1()">
+        Mini bomba GPIO 26: {{ estadoBombaA1() ? 'Encendida' : 'Apagada' }}
+      </small>
+    </label>
+    <label class="iot-input">
+      <span>Sensor 2 — Parcela A2 (GPIO 35)</span>
+      <div class="iot-input-row">
+        <input type="number" min="0" max="100" step="1" inputmode="decimal"
+               [value]="lecturaIoTA2() ?? ''" (input)="actualizarLecturaIoT(2, $event)" placeholder="0-100">
+        <span>%</span>
+      </div>
+      <small class="bomba-status" [class.activa]="estadoBombaA2()">
+        Mini bomba GPIO 27: {{ estadoBombaA2() ? 'Encendida' : 'Apagada' }}
+      </small>
+    </label>
+  </div>
+  <button class="iot-submit" type="button" (click)="subirLecturasIoT()"
+          [disabled]="subiendoLecturasIoT() || lecturaIoTA1() === null || lecturaIoTA2() === null">
+    {{ subiendoLecturasIoT() ? 'Subiendo lecturas...' : 'Subir Lecturas a la Plataforma y Actualizar Mapa' }}
+  </button>
+  @if (mensajeLecturasIoT()) {
+    <p class="iot-message" [class.error]="errorLecturasIoT()" role="status">{{ mensajeLecturasIoT() }}</p>
+  }
+</section>
+
+<section class="fila-3">
+  <div class="card">
+    <h3>📊 Historial de Humedad</h3>
+    <svg viewBox="0 0 560 190" class="chart">
+      @for (g of [0, 25, 50, 75, 100]; track g) {
+        <line x1="50" x2="548" [attr.y1]="y(g)" [attr.y2]="y(g)" stroke="#e3ebe6" />
+        <text x="44" [attr.y]="y(g) + 4" text-anchor="end">{{ g }}%</text>
+      }
+      <polyline [attr.points]="chart().points" fill="none" stroke="#1b7f4b" stroke-width="3" stroke-linejoin="round" />
+      @for (d of chart().dots; track d.h) {
+        <circle [attr.cx]="d.x" [attr.cy]="d.y" r="5" fill="#fff" stroke="#1b7f4b" stroke-width="2.5" />
+        <text [attr.x]="d.x" y="184" text-anchor="middle">{{ d.h }}</text>
+      }
+    </svg>
+  </div>
+
+  <div class="card">
+    <h3>🚁 Imágenes del Dron</h3>
+    <div class="imgs">
+      <div class="img rgb" [style.background-image]="imgRgb() ? 'url(' + url(imgRgb()) + ')' : null"><span>📷 Vista RGB</span></div>
+      <div class="img term" [style.background-image]="imgTermica() ? 'url(' + url(imgTermica()) + ')' : null"><span>🌡 Vista Térmica</span></div>
+    </div>
+  </div>
+
+  <div class="card alertas-card">
+    <div class="card-head"><h3>🔔 Últimas Alertas</h3><a href="/alertas">Ver todas →</a></div>
+    @for (a of ultimasAlertas(); track a.id) {
+      <div class="alerta">
+        <span>{{ a.tipo === 'CRITICA' ? '🔺' : '✅' }}</span>
+        <div><strong>{{ a.titulo }}</strong><small>{{ a.mensaje }}</small></div>
+        <time>{{ a.fecha | date:'HH:mm' }}</time>
+      </div>
+    } @empty { <p class="vacio">Sin alertas.</p> }
+  </div>
+</section>
+
+<section class="card lectura-camara">
+  <div class="lectura-heading">
+    <div><h3>🌡 Última lectura de cámara IR</h3><p>Diagnóstico recibido desde el celular</p></div>
+    <a href="/camara">Abrir cámara →</a>
+  </div>
+  @if (lecturaCamara(); as lectura) {
+    <div class="lectura-content">
+      @if (lectura.imagenBase64) {
+        <img [src]="imagenCamara(lectura.imagenBase64)" alt="Última imagen térmica capturada desde el celular">
+      } @else {
+        <div class="lectura-sin-imagen">Imagen no disponible</div>
+      }
+      <div class="lectura-datos">
+        <small>Humedad estimada</small>
+        <strong>{{ lectura.humedad | number:'1.0-0' }}%</strong>
+        <span class="diagnostico" [class.seco]="lectura.estado === 'SECO'">{{ lectura.estado }}</span>
+      </div>
+    </div>
+  } @else {
+    <p class="lectura-vacia" role="status">
+      {{ errorLecturaCamara() ? 'No se pudo consultar la última lectura.' : 'Esperando la primera lectura de la cámara.' }}
+    </p>
+  }
+</section>

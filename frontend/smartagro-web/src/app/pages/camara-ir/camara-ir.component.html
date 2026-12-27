@@ -1,0 +1,100 @@
+<header class="page-heading">
+  <div>
+    <span class="eyebrow">MONITOREO DESDE EL MÓVIL</span>
+    <h1 class="page-title">Diagnóstico por Imagen</h1>
+    <p class="page-sub">Selecciona la parcela, sube la imagen y obtén lectura, tamaño aproximado y decisión de riego.</p>
+  </div>
+  <span class="camera-mark" aria-hidden="true">🌡️</span>
+</header>
+
+<section class="card camera-card">
+  <!-- Selector de Parcela -->
+  <div class="parcela-selector-bar">
+    <label for="select-parcela">📍 Parcela destino:</label>
+    <select id="select-parcela" [value]="parcelaSeleccionada()" (change)="cambiarParcela($event)">
+      @for (p of parcelasDisponibles(); track p.id) {
+        <option [value]="p.codigo">Parcela {{ p.codigo }} · {{ p.areaHa }} ha</option>
+      }
+    </select>
+    <span class="area-chip">Superficie: {{ superficieSeleccionada() }} ha</span>
+  </div>
+
+  <!-- Input oculto para subir foto desde celular o PC -->
+  <input
+    #fileInput
+    type="file"
+    accept="image/*"
+    hidden
+    (change)="onImagenSeleccionada($event)"
+  />
+
+  <div class="viewer">
+    <canvas #canvas [hidden]="!imagenCargada()" aria-label="Imagen del cultivo analizada"></canvas>
+
+    @if (!imagenCargada()) {
+      <div class="loading">
+        <p class="empty-title">Ninguna imagen subida para Parcela {{ parcelaSeleccionada() }}</p>
+        <p class="empty-sub">Sube una foto tomada desde tu celular para medir tamaño aproximado, humedad y guardarla en tu parcela.</p>
+      </div>
+    } @else {
+      <div class="humidity-overlay">
+        <span>Humedad ({{ parcelaSeleccionada() }})</span>
+        <strong>{{ humedad() }}%</strong>
+      </div>
+      <span class="live-badge"><i></i> PARCELA {{ parcelaSeleccionada() }} · {{ horaLectura() }}</span>
+      <div class="size-badge">
+        📏 Tamaño aprox: <strong>~{{ tamanoAproxCm() }} cm</strong>
+      </div>
+    }
+  </div>
+
+  <div class="camera-details">
+    <div class="legend" aria-label="Escala de humedad">
+      <span><i class="hueco"></i>Húmedo</span>
+      <div class="gradient"></div>
+      <span>Seco<i class="seco"></i></span>
+    </div>
+
+    <p class="disclaimer">Estimación visual basada en el brillo y color de la imagen subida; no sustituye una medición con sensor de humedad.</p>
+    <p class="single-image-note">Se conserva una sola imagen por parcela. La nueva foto reemplaza la anterior y también se verá en el dashboard.</p>
+
+    <button class="btn btn-large" type="button" [disabled]="enviando()" (click)="fileInput.click()">
+      {{ enviando() ? 'Guardando diagnóstico…' : '📤 Subir Imagen y Diagnosticar en ' + parcelaSeleccionada() }}
+    </button>
+
+    @if (imagenCargada()) {
+      <div class="diagnostico-panel">
+        <div class="lecturas-grid">
+          <div class="lectura-item">
+            <span>💧 Humedad ({{ parcelaSeleccionada() }})</span>
+            <strong>{{ humedad() }}%</strong>
+          </div>
+          <div class="lectura-item">
+            <span>🌱 Tamaño aproximado</span>
+            <strong>~{{ tamanoAproxCm() }} cm</strong>
+          </div>
+          <div class="lectura-item">
+            <span>🍃 Cobertura foliar</span>
+            <strong>{{ coberturaFoliar() }}%</strong>
+          </div>
+        </div>
+
+        <div class="decision-box" [class.regar]="recomendacion() === 'REGAR'" [class.no-regar]="recomendacion() === 'NO REGAR'">
+          <strong>DECISIÓN PARA {{ parcelaSeleccionada() }}: {{ recomendacion() }}</strong>
+          <span>{{ diagnosticoTexto() }}</span>
+        </div>
+
+        <div class="botones-accion">
+          <button class="btn btn-large btn-regar" type="button" (click)="confirmarRiego(true)">
+            💧 REGAR {{ parcelaSeleccionada() }}
+          </button>
+          <button class="btn btn-large btn-no-regar" type="button" (click)="confirmarRiego(false)">
+            🚫 NO REGAR
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (mensaje()) { <p class="feedback" role="status">{{ mensaje() }}</p> }
+  </div>
+</section>

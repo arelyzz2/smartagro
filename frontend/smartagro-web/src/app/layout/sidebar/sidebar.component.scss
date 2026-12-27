@@ -1,0 +1,41 @@
+.sidebar {
+  width: 240px; min-width: 240px; min-height: 100vh; height: 100vh; position: sticky; top: 0; align-self: flex-start;
+  background: linear-gradient(180deg, rgba(10, 65, 43, .86) 0%, rgba(11, 77, 47, .79) 55%, rgba(5, 48, 31, .88) 100%),
+    url('/campo-agro.png') center / auto 108% no-repeat;
+  color: #fff; display: flex; flex-direction: column; padding: 24px 14px 18px; overflow: hidden;
+  &::after { content: '❧'; position: absolute; bottom: 24px; left: -20px; color: rgba(165, 215, 120, .15); font-size: 190px; transform: rotate(38deg); pointer-events: none; }
+}
+.brand { text-align: center; margin-bottom: 28px;
+  .logo { height: 58px; line-height: 1; display: grid; place-items: center; color: #9bd66d; span { font-size: 72px; transform: rotate(-24deg); } }
+  h2 { margin: 7px 0 0; letter-spacing: 1px; font-size: 23px; }
+  small { opacity: .8; }
+}
+nav { display: flex; flex-direction: column; gap: 4px; flex: 1;
+  a { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 11px 13px; border: 1px solid transparent; border-radius: 12px;
+      color: #e5f3ea; text-decoration: none; font-size: 15.5px; font-weight: 600; background: rgba(25,126,78,.28); transition: background .15s, border-color .15s, transform .15s;
+      &:hover { background: rgba(28,141,88,.72); transform: translateX(2px); }
+      &:focus-visible { outline: 2px solid #b6e68e; outline-offset: 2px; }
+      &.active { background: #1c8d58; border-color: rgba(255,255,255,.18); color: #fff; box-shadow: 0 4px 12px rgba(4, 33, 20, .2); }
+      .ico { flex: 0 0 23px; text-align: center; font-size: 16px; } }
+}
+.user { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 14px 8px; border-top: 1px solid rgba(255,255,255,.15);
+  color: #fff; text-decoration: none; border-radius: 10px; &:hover { background: rgba(255,255,255,.08); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; object-fit: cover; color: #fff; font-weight: 700; }
+  strong { display: block; font-size: 13px; max-width: 148px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } small { opacity: .8; font-size: 11px; }
+  .user-copy { min-width: 0; } .user-edit { margin-left: auto; font-size: 22px; opacity: .65; }
+}
+.logout { position: relative; z-index: 1; background: none; border: 0; color: #fff; text-align: left; padding: 10px 8px; cursor: pointer; font-size: 13px; }
+@media (max-width: 900px) {
+  .sidebar { width: 188px; min-width: 188px; padding: 20px 10px 14px; }
+  .brand { margin-bottom: 22px; .logo { height: 48px; span { font-size: 58px; } } h2 { font-size: 18px; } small { font-size: 10px; } }
+  nav { gap: 3px; a { min-height: 42px; padding: 10px 9px; gap: 8px; font-size: 13.5px; border-radius: 10px; .ico { flex-basis: 21px; font-size: 15px; } } }
+  .user { gap: 8px; padding: 12px 5px; .avatar { width: 34px; height: 34px; } strong { max-width: 102px; font-size: 12px; } small { font-size: 10px; } }
+  .logout { font-size: 12px; }
+}
+@media (max-width: 560px) {
+  .sidebar { width: 68px; min-width: 68px; padding: 18px 7px 12px; }
+  .brand { margin-bottom: 20px; .logo { height: 45px; span { font-size: 49px; } } h2, small { display: none; } }
+  nav a { justify-content: center; padding: 12px 5px; font-size: 0; gap: 0; .ico { flex-basis: auto; font-size: 17px; } }
+  .user { justify-content: center; padding: 10px 0; .user-copy, .user-edit { display: none; } }
+  .logout { font-size: 0; text-align: center; }
+}

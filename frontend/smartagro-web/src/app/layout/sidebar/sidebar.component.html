@@ -1,0 +1,26 @@
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo"><span>❧</span></div>
+    <h2>SMARTAGRO</h2>
+    <small>Agricultura Inteligente</small>
+  </div>
+
+  <nav>
+    @for (i of items; track i.ruta) {
+      <a [routerLink]="i.ruta" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: i.exacto }">
+        <span class="ico">{{ i.icono }}</span> {{ i.texto }}
+      </a>
+    }
+  </nav>
+
+  <a class="user" routerLink="/configuracion" title="Editar perfil">
+    @if (profile().avatar) { <img class="avatar" [src]="profile().avatar" alt="Foto de perfil"> }
+    @else { <div class="avatar">{{ iniciales() }}</div> }
+    <div class="user-copy">
+      <strong>{{ profile().nombre }}</strong>
+      <small>{{ profile().rol }}</small>
+    </div>
+    <span class="user-edit">›</span>
+  </a>
+  <button class="logout" (click)="salir()">⎋ Cerrar sesión</button>
+</aside>

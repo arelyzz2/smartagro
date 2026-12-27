@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>SmartAgro Cam IR</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 4px 0 0;
+      color: #fb923c;
+      text-align: center;
+    }
+    .sub { font-size: 12px; color: #94a3b8; margin: 0; text-align: center; }
+    .visor {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #ea580c;
+      background: #000;
+      aspect-ratio: 3 / 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .leyenda {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #cbd5e1;
+      width: 100%;
+      max-width: 420px;
+    }
+    .barra {
+      flex: 1;
+      height: 10px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #1d4ed8, #06b6d4, #facc15, #f97316, #dc2626);
+    }
+    .controles {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .fila {
+      display: flex;
+      gap: 8px;
+    }
+    button, select {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 0 12px;
+    }
+    button.primary {
+      background: #ea580c;
+      border-color: #ea580c;
+      font-size: 16px;
+    }
+    button.primary:active { background: #c2410c; transform: scale(0.98); }
+    button.secondary { background: #334155; }
+    #estado {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #1e293b;
+      color: #38bdf8;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>SmartAgro · Cámara IR Móvil</h1>
+  <p class="sub">Captura térmica simulada y envío directo al panel</p>
+
+  <div class="visor">
+    <video id="video" autoplay playsinline style="display:none;"></video>
+    <canvas id="canvas" width="480" height="640"></canvas>
+  </div>
+
+  <div class="leyenda">
+    <span>Frío / Húmedo</span>
+    <div class="barra"></div>
+    <span>Caliente / Seco</span>
+  </div>
+
+  <div class="controles">
+    <div class="fila">
+      <button id="btnIniciar" class="secondary">Iniciar cámara</button>
+      <select id="tipoImagen">
+        <option value="TERMICA">Térmica (IR)</option>
+        <option value="RGB">Normal (RGB)</option>
+      </select>
+    </div>
+    <button id="btnCapturar" class="primary">Tomar Foto y Enviar</button>
+  </div>
+
+  <p id="estado">Toca "Iniciar cámara" para activar la cámara trasera.</p>
+
+  <script>
+    const API_URL = '/api/dron/imagenes';
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const estado = document.getElementById('estado');
+    const tipoSelect = document.getElementById('tipoImagen');
+    let streamActivo = null;
+
+    document.getElementById('btnIniciar').addEventListener('click', async () => {
+      try {
+        if (streamActivo) {
+          streamActivo.getTracks().forEach(t => t.stop());
+        }
+        streamActivo = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } }, // Cámara trasera
+          audio: false
+        });
+        video.srcObject = streamActivo;
+        estado.textContent = 'Cámara lista. Apunta a la parcela y toca "Tomar Foto y Enviar".';
+        dibujar();
+      } catch (err) {
+        estado.textContent = 'Error al abrir la cámara: ' + err.message;
+      }
+    });
+
+    function colorTermico(v) {
+      const t = v / 255;
+      let r = 0, g = 0, b = 0;
+      if (t < 0.25) {
+        const k = t / 0.25;
+        r = 0; g = Math.round(180 * k); b = Math.round(160 + 95 * k);
+      } else if (t < 0.5) {
+        const k = (t - 0.25) / 0.25;
+        r = Math.round(255 * k); g = Math.round(180 + 75 * k); b = Math.round(255 * (1 - k));
+      } else if (t < 0.75) {
+        const k = (t - 0.5) / 0.25;
+        r = 255; g = Math.round(255 - 125 * k); b = 0;
+      } else {
+        const k = (t - 0.75) / 0.25;
+        r = 255; g = Math.round(130 * (1 - k)); b = Math.round(20 * k);
+      }
+      return [r, g, b];
+    }
+
+    function dibujar() {
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        if (tipoSelect.value === 'TERMICA') {
+          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = frame.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const [r, g, b] = colorTermico(lum);
+            d[i] = r; d[i + 1] = g; d[i + 2] = b;
+          }
+          ctx.putImageData(frame, 0, 0);
+        }
+      }
+      requestAnimationFrame(dibujar);
+    }
+
+    document.getElementById('btnCapturar').addEventListener('click', () => {
+      if (!streamActivo) {
+        estado.textContent = 'Primero inicia la cámara.';
+        return;
+      }
+      const tipo = tipoSelect.value;
+      estado.textContent = 'Enviando imagen a SmartAgro...';
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          estado.textContent = 'No se pudo generar la foto.';
+          return;
+        }
+        const fd = new FormData();
+        fd.append('tipo', tipo);
+        fd.append('archivo', blob, `movil-${tipo.toLowerCase()}-${Date.now()}.jpg`);
+
+        try {
+          const res = await fetch(API_URL, { method: 'POST', body: fd });
+          if (res.ok) {
+            const data = await res.json();
+            estado.textContent = `¡Enviado! Guardada como ID #${data.id}`;
+          } else {
+            estado.textContent = `Error del servidor: HTTP ${res.status}`;
+          }
+        } catch (err) {
+          estado.textContent = 'Sin conexión con el backend: ' + err.message;
+        }
+      }, 'image/jpeg', 0.85);
+    });
+  </script>
+</body>
+</html>
